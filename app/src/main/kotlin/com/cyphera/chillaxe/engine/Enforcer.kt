@@ -59,6 +59,9 @@ class Enforcer(
     @Volatile private var cachedApps: List<AppInfo>? = null
     @Volatile private var cachedProtected: Set<String>? = null
 
+    /** Runs [block] while no sweep can run (used by Exit, so nothing is re-applied mid-teardown). */
+    suspend fun <T> exclusive(block: suspend () -> T): T = mutex.withLock { block() }
+
     /** Called when packages change, so the next sweep re-reads the app list. */
     fun invalidateInventory() {
         cachedApps = null

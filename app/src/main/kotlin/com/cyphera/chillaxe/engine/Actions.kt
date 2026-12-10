@@ -111,11 +111,14 @@ class Actions(private val g: Graph) {
      * Exit: undo everything, wipe Chillaxe's data and give up device owner.
      * Afterwards the phone is unrestricted and Chillaxe can be uninstalled normally.
      */
-    suspend fun exit() = withContext(Dispatchers.Default) {
+    suspend fun exit() = withContext(Dispatchers.Default) { g.enforcer.exclusive { teardown() } }
+
+    private suspend fun teardown() {
         val p = g.policy
         g.settings.setOnboarded(false) // stops any concurrent sweep from re-applying rules
         g.timers.stop()
         g.scheduler.cancelAll()
+        p.clearAllRestrictions()
         p.setAlwaysOnVpn(false)
         try {
             g.app.stopService(Intent(g.app, DnsVpnService::class.java))
@@ -123,7 +126,6 @@ class Actions(private val g: Graph) {
             Log.w(DevicePolicy.TAG, "stop VPN: ${e.message}")
         }
         DnsVpnService.stopRunning()
-        p.clearAllRestrictions()
         p.setSuspended(p.allInstalledPackages(), false)
         p.setBrowserPolicies(Enforcer.CHROMIUM_POLICY_PACKAGES, false)
         p.clearBaseline()
