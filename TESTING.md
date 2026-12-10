@@ -270,18 +270,20 @@ Passed:
 
 - Provisioning with `dpm set-device-owner`. Home goes to Chillaxe straight away.
 - A1 onboarding: usage access detected on return; generated passphrase hidden from screenshots (`FLAG_SECURE`); a wrong confirmation word and a custom passphrase under 24 characters are both refused; apps installed during setup appear in the list.
-- A2/A3 sorting: Instagram is removed, YouTube is paused, Chrome gets 20 minutes, other apps are allowed.
-- A4 limits: a 5-minute app was paused 307 seconds after opening, and Chillaxe came back to the front.
+- A2 and onboarding's sorting: Instagram is removed without a prompt, YouTube is paused, Chrome gets 20 minutes, other apps are allowed.
+- A4 limits: a 5-minute app was paused 307 seconds after opening, and Chillaxe came back to the front. (Recents and the midnight reset not checked.)
 - A5 tightening: adding `youtube.com` blocked it and its subdomains at once, with no passphrase.
 - A6 unlocking: reason under 50 characters refused; paste keys ignored; wrong passphrases give 30 s, 60 s and then 2 min; a short press doesn't confirm, a 3-second hold does; the change is in the Reasons log with its reason.
 - A7 restrictions: safe boot, factory reset, add user, date and time, VPN and Private DNS settings are locked (debug build, so not USB debugging).
 - A9 Exit: device owner, restrictions, the VPN and every pause are removed, and "Chillaxe is off" is shown.
-- A12 site filter: always-on VPN with lockdown off; social and DoH names answer `0.0.0.0` / `::`; other names resolve.
+- A12, in part: always-on VPN with lockdown off and the VPN settings locked; social and DoH names answer `0.0.0.0` / `::`; other names resolve. (Killing the VPN service not checked.)
 - An update over the top (`adb install -r`) re-applies every rule.
+- A14: only `vpn/Upstream.kt` touches the network.
 - `./gradlew assembleDebug assembleRelease lint testDebugUnitTest testReleaseUnitTest`: no warnings, lint clean, 76 tests passing.
 
 Not covered here, still to check on a full emulator or the phone:
 
 - A15 how it looks (software rendering left the app's screens blank in screenshots), TalkBack and large fonts.
-- A8 calls, SMS and Play updates; A10 and A11 the real Instagram, browsers and WhatsApp/Viber; A13 midnight reset; A14 reboot.
+- A3 (a new social app installed after onboarding) and A13 (Brave installed after onboarding).
+- A8 calls, SMS and Play updates; A10 and A11 real browsers and WhatsApp/Viber; behaviour after a reboot.
 - The release build's USB-debugging and unknown-sources locks.
