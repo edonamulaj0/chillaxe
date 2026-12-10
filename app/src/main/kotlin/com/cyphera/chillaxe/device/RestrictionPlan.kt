@@ -12,7 +12,7 @@ object RestrictionPlan {
     const val ADD_PRIVATE_PROFILE = "no_add_private_profile" // API 35+
     const val CONFIG_DATE_TIME = "no_config_date_time"
     const val CONFIG_VPN = "no_config_vpn"
-    const val CONFIG_PRIVATE_DNS = "no_config_private_dns"
+    const val CONFIG_PRIVATE_DNS = "disallow_config_private_dns" // sic: the one key without "no_"
     const val DEBUGGING = "no_debugging_features"
     const val UNKNOWN_SOURCES_GLOBALLY = "no_install_unknown_sources_globally"
 

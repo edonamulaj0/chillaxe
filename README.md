@@ -176,7 +176,7 @@ So Chillaxe uses always-on **without** lockdown, with `DISALLOW_CONFIG_VPN`:
 - **Recovery-mode factory reset** always works. Android can block a reset from Settings, not from the bootloader or recovery.
 - **The DNS filter has gaps:** a site reached by raw IP address, through a DoH server not on the list, through a proxy, or through an app with its own built-in resolver can slip past. The filter also blocks unfiltered DNS by routing the common public resolvers; it can't route every resolver on the internet.
 - **During the always-on VPN's restart window** (seconds), DNS isn't filtered. See above.
-- **Paste blocking in the reason field** rejects any single edit that adds more than 10 characters at once. Android gives text fields no reliable "this was a paste" signal, and keyboards paste from their own clipboard strip.
+- **Paste blocking in the reason field** removes Paste from the text toolbar and ignores the paste keys (Ctrl+V and the like), and also rejects any single edit that adds more than 20 characters at once. Android gives text fields no reliable "this was a paste" signal, and keyboards paste from their own clipboard strip, so a determined person could paste a reason in pieces of up to 20 characters. Swipe typing and suggestions keep working.
 - **The "Paused by Chillaxe." text** is set as the device's short support message. Android shows its own "app not available / blocked by your admin" dialog when a paused app is opened; only system apps can customise that dialog.
 - **Another device** (a laptop, a second phone) is out of scope.
 

@@ -98,7 +98,12 @@ class Enforcer(
                 return _snapshot.value
             }
 
-            if (enforcing && full) applyDevicePolicies()
+            if (enforcing && full) {
+                applyDevicePolicies()
+            } else if (full) {
+                // Owner but not onboarded yet: be the home screen, so Home leads back to setup.
+                policy.setHome()
+            }
 
             val previously = settings.suspendedByUs()
             val out = PolicyEngine.evaluate(

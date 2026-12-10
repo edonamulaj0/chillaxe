@@ -14,6 +14,7 @@ import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
@@ -67,12 +68,19 @@ fun Onboarding(graph: Graph, resumes: Int) {
         PassphraseGenerator(PassphraseGenerator.parseEffList(text))
     }
 
-    LaunchedEffect(Unit) {
+    // Re-read whenever the sweep sees a different set of apps (one installed or removed
+    // mid-onboarding), keeping any choice already made for apps that are still there.
+    val installed by graph.enforcer.snapshot.collectAsState()
+    val installedPkgs = installed.apps.mapTo(HashSet()) { it.pkg }
+    LaunchedEffect(installedPkgs) {
         val found = withContext(Dispatchers.Default) { graph.inventory.launchableApps() }
         val protected = withContext(Dispatchers.Default) { graph.inventory.protectedPackages() }
+        val usable = found.filter { it.pkg !in protected }
         apps.clear()
-        apps.addAll(found.filter { it.pkg !in protected }.sortedBy { it.label.lowercase() })
-        found.filter { it.pkg !in protected }.forEach { rules[it.pkg] = Classifier.suggestForOnboarding(it).rule }
+        apps.addAll(usable.sortedBy { it.label.lowercase() })
+        val keep = usable.mapTo(HashSet()) { it.pkg }
+        rules.keys.retainAll(keep)
+        usable.forEach { if (it.pkg !in rules) rules[it.pkg] = Classifier.suggestForOnboarding(it).rule }
     }
 
     BackHandler(enabled = step != Step.USAGE) {
@@ -173,10 +181,10 @@ fun Onboarding(graph: Graph, resumes: Int) {
                 Gap(Space.s4)
                 Title("Ready")
                 Gap(Space.s3)
-                Body("${counts[Bucket.ALLOWED] ?: 0} apps allowed")
-                Body("${counts[Bucket.LIMITED] ?: 0} apps limited")
-                Body("${counts[Bucket.BANNED] ?: 0} apps paused")
-                if ((counts[Bucket.HARD_BANNED] ?: 0) > 0) Body("${counts[Bucket.HARD_BANNED]} apps will be removed")
+                Body("${apps(counts[Bucket.ALLOWED] ?: 0)} allowed")
+                Body("${apps(counts[Bucket.LIMITED] ?: 0)} limited")
+                Body("${apps(counts[Bucket.BANNED] ?: 0)} paused")
+                if ((counts[Bucket.HARD_BANNED] ?: 0) > 0) Body("${apps(counts[Bucket.HARD_BANNED] ?: 0)} will be removed")
                 Body("${HardBanDomains.DOMAINS.size + if (blockYouTube) YOUTUBE_DOMAINS.size else 0} sites blocked")
                 Gap(Space.s3)
                 Secondary(
@@ -390,3 +398,5 @@ fun Toggle(label: String, on: Boolean, onChange: (Boolean) -> Unit) {
         }
     }
 }
+
+private fun apps(n: Int) = if (n == 1) "1 app" else "$n apps"

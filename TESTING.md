@@ -43,6 +43,26 @@
 
 5. For browser and WhatsApp tests, you need a Google account to install apps from Play. Add it **after** provisioning (step 4), then install Brave, Chrome, WhatsApp and Viber. Alternatively, `adb install` APKs you already have. In a debug build, unknown sources stay allowed.
 
+### Without hardware acceleration
+
+On a machine with no KVM (a CI runner or a cloud container), a full Google image under software emulation is too slow: the system watchdog keeps restarting Android. A headless test image (ATD) works, with limits. This is how the emulator checks for this release were run:
+
+```bash
+sdkmanager "system-images;android-30;aosp_atd;x86_64"
+```
+
+```bash
+avdmanager create avd -n atd30 -k "system-images;android-30;aosp_atd;x86_64" -d pixel_8a
+```
+
+```bash
+ANDROID_I_WANT_MY_TCG=yes emulator -avd atd30 -accel off -no-window -no-audio -no-snapshot -gpu guest -no-boot-anim
+```
+
+- It boots in about five minutes. The first launch of Chillaxe can show "isn't responding": choose Wait.
+- ATD has no Settings app and no apps to sort. Grant usage access with `adb shell appops set com.cyphera.chillaxe GET_USAGE_STATS allow`, and install small stub APKs under real package names (`com.instagram.android`, `com.android.chrome` with a browser intent filter, `com.google.android.youtube` and a plain app) to see classification, pausing and removal.
+- Screenshots of the app may come out blank with software rendering. Drive and read the screens with `adb shell uiautomator dump` instead.
+
 Some checks are useful throughout:
 
 - Which packages are paused:
@@ -61,10 +81,20 @@ Some checks are useful throughout:
   adb shell dumpsys user | grep -A20 "Effective restrictions"
   ```
 
-- The always-on VPN:
+- The always-on VPN. Expect `com.cyphera.chillaxe` and lockdown `0`:
 
   ```bash
-  adb shell dumpsys connectivity | grep -i -A3 "always-on\|lockdown"
+  adb shell settings get secure always_on_vpn_app
+  ```
+
+  ```bash
+  adb shell settings get secure always_on_vpn_lockdown
+  ```
+
+- What the site filter answers. `ping` prints a blocked name as `127.0.0.1` (it shows `0.0.0.0` that way) or `::`:
+
+  ```bash
+  adb shell ping -c1 -W2 instagram.com
   ```
 
 - Sweep timings:
@@ -130,9 +160,10 @@ For each one, check that:
 
 - the summary sentence is correct;
 - Continue stays disabled below 50 characters;
-- pasting a long text into the reason field does nothing (long-press › Paste, and the keyboard's clipboard);
+- the reason field's long-press menu has no Paste, Ctrl+V does nothing, and the keyboard's clipboard can't insert more than 20 characters at once;
 - a wrong passphrase gives "That's not it." and "Try again in 30 seconds", then 60 seconds after the next wrong one, and the wait survives force-stopping the app;
-- releasing the hold early resets it.
+- releasing the hold early resets it;
+- with animations removed (Settings › Accessibility › Remove animations, or developer animation scales at 0), the hold still takes 3 seconds.
 
 Completed changes appear in Rules › Today › Reasons log, with time, change and reason.
 
@@ -230,3 +261,29 @@ TalkBack:
 - Every row and action is announced.
 - Hold-to-confirm completes with double-tap-and-hold, and a plain double-tap does nothing.
 - Settings › Display › Font size at maximum: no text is clipped.
+
+## Results for this release
+
+Run on 10 December 2026: debug build on an Android 11 ATD emulator with software emulation, using stub apps under real package names (see "Without hardware acceleration").
+
+Passed:
+
+- Provisioning with `dpm set-device-owner`. Home goes to Chillaxe straight away.
+- A1 onboarding: usage access detected on return; generated passphrase hidden from screenshots (`FLAG_SECURE`); a wrong confirmation word and a custom passphrase under 24 characters are both refused; apps installed during setup appear in the list.
+- A2 and onboarding's sorting: Instagram is removed without a prompt, YouTube is paused, Chrome gets 20 minutes, other apps are allowed.
+- A4 limits: a 5-minute app was paused 307 seconds after opening, and Chillaxe came back to the front. (Recents and the midnight reset not checked.)
+- A5 tightening: adding `youtube.com` blocked it and its subdomains at once, with no passphrase.
+- A6 unlocking: reason under 50 characters refused; paste keys ignored; wrong passphrases give 30 s, 60 s and then 2 min; a short press doesn't confirm, a 3-second hold does; the change is in the Reasons log with its reason.
+- A7 restrictions: safe boot, factory reset, add user, date and time, VPN and Private DNS settings are locked (debug build, so not USB debugging).
+- A9 Exit: device owner, restrictions, the VPN and every pause are removed, and "Chillaxe is off" is shown.
+- A12, in part: always-on VPN with lockdown off and the VPN settings locked; social and DoH names answer `0.0.0.0` / `::`; other names resolve. (Killing the VPN service not checked.)
+- An update over the top (`adb install -r`) re-applies every rule.
+- A14: only `vpn/Upstream.kt` touches the network.
+- `./gradlew assembleDebug assembleRelease lint testDebugUnitTest testReleaseUnitTest`: no warnings, lint clean, 76 tests passing.
+
+Not covered here, still to check on a full emulator or the phone:
+
+- A15 how it looks (software rendering left the app's screens blank in screenshots), TalkBack and large fonts.
+- A3 (a new social app installed after onboarding) and A13 (Brave installed after onboarding).
+- A8 calls, SMS and Play updates; A10 and A11 real browsers and WhatsApp/Viber; behaviour after a reboot.
+- The release build's USB-debugging and unknown-sources locks.

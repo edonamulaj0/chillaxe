@@ -11,11 +11,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.net.toUri
 import com.cyphera.chillaxe.Graph
+import com.cyphera.chillaxe.engine.ExitState
 import com.cyphera.chillaxe.policy.Change
 import com.cyphera.chillaxe.ui.theme.Chillaxe
 import com.cyphera.chillaxe.ui.theme.Space
@@ -30,15 +30,15 @@ private sealed interface Route {
 @Composable
 fun ChillaxeRoot(graph: Graph, resumes: Int) {
     var check by remember { mutableIntStateOf(0) }
-    var exited by rememberSaveable { mutableStateOf(false) }
+    val exit by graph.actions.exitState.collectAsState()
     val owner = remember(resumes, check) { graph.policy.isDeviceOwner() }
     val onboarded by graph.settings.onboarded.collectAsState(initial = null)
     when {
-        exited -> ExitedScreen()
+        exit != ExitState.NONE -> ExitedScreen(done = exit == ExitState.DONE)
         !owner -> NotOwnerScreen(onCheckAgain = { check++ })
         onboarded == null -> Page { }
         onboarded == false -> Onboarding(graph, resumes)
-        else -> Main(graph, resumes, onExited = { exited = true })
+        else -> Main(graph, resumes, onExited = { check++ })
     }
 }
 
@@ -78,8 +78,15 @@ private fun Main(graph: Graph, resumes: Int, onExited: () -> Unit) {
 }
 
 @Composable
-private fun ExitedScreen() {
+private fun ExitedScreen(done: Boolean) {
     val context = LocalContext.current
+    if (!done) {
+        Page {
+            Gap(Space.s6)
+            Title("Turning Chillaxe off…")
+        }
+        return
+    }
     Page {
         Gap(Space.s6)
         Title("Chillaxe is off")

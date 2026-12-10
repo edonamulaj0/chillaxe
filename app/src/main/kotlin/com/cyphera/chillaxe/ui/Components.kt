@@ -36,6 +36,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.foundation.text.contextmenu.data.TextContextMenuKeys
+import androidx.compose.foundation.text.contextmenu.modifier.filterTextContextMenuComponents
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.isMetaPressed
+import androidx.compose.ui.input.key.isShiftPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -169,6 +177,7 @@ fun Field(
     keyboard: KeyboardOptions = KeyboardOptions.Default,
     input: InputTransformation? = null,
     singleLine: Boolean = true,
+    blockPaste: Boolean = false,
 ) {
     Column(modifier.fillMaxWidth()) {
         BasicTextField(
@@ -176,12 +185,13 @@ fun Field(
             textStyle = Chillaxe.type.item.copy(color = Chillaxe.colors.text),
             cursorBrush = SolidColor(Chillaxe.colors.text),
             keyboardOptions = keyboard,
-            inputTransformation = input,
+            inputTransformation = if (blockPaste) NoPaste else input,
             lineLimits = if (singleLine) TextFieldLineLimits.SingleLine else TextFieldLineLimits.MultiLine(minHeightInLines = 3),
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = Space.touch)
                 .padding(vertical = Space.s1)
+                .then(if (blockPaste) Modifier.noPaste() else Modifier)
                 .semantics { contentDescription = label },
         )
         Hairline()
@@ -209,18 +219,30 @@ fun SecretField(state: TextFieldState, label: String, modifier: Modifier = Modif
 }
 
 /**
- * Blocks pasting. Android gives a text field no reliable "this was a paste" signal
- * (keyboards can paste from their own clipboard strip), so any single edit that
- * inserts more than [MAX_BURST] characters is rejected. Typing and ordinary word
- * suggestions stay well under that.
+ * Blocks pasting, in two layers.
+ *
+ * - [noPaste] takes Paste out of the text toolbar and ignores the paste keys.
+ * - Keyboards can still paste from their own clipboard strip, and Android gives the
+ *   field no reliable "this was a paste" signal. So [NoPaste] also rejects any single
+ *   edit that inserts more than [MAX_BURST] characters. Typing, swipe typing and word
+ *   suggestions stay under that; a 50-character reason can't arrive in one piece.
  */
 object NoPaste : InputTransformation {
-    const val MAX_BURST = 10
+    const val MAX_BURST = 20
 
     override fun TextFieldBuffer.transformInput() {
         if (length - originalText.length > MAX_BURST) revertAllChanges()
     }
 }
+
+/** No Paste in the text toolbar, and the paste keys (Paste, Ctrl+V, Shift+Insert) do nothing. */
+fun Modifier.noPaste(): Modifier = this
+    .filterTextContextMenuComponents { it.key != TextContextMenuKeys.PasteKey }
+    .onPreviewKeyEvent { e ->
+        e.key == Key.Paste ||
+            (e.key == Key.V && (e.isCtrlPressed || e.isMetaPressed)) ||
+            (e.key == Key.Insert && e.isShiftPressed)
+    }
 
 /** The daily-limit choices as a row of text buttons. The selected one is in the regular weight. */
 @Composable
