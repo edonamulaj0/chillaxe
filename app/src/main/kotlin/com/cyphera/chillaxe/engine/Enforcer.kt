@@ -1,6 +1,8 @@
 package com.cyphera.chillaxe.engine
 
 import android.content.Context
+import android.content.Intent
+import android.net.VpnService
 import android.os.SystemClock
 import android.os.UserManager
 import android.util.Log
@@ -20,6 +22,7 @@ import com.cyphera.chillaxe.policy.DayClock
 import com.cyphera.chillaxe.policy.Notice
 import com.cyphera.chillaxe.policy.PolicyEngine
 import com.cyphera.chillaxe.policy.PolicyInput
+import com.cyphera.chillaxe.vpn.DnsVpnService
 import com.cyphera.chillaxe.vpn.SiteFilter
 import java.time.ZoneId
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -132,6 +135,7 @@ class Enforcer(
         policy.applyBaseline()
         val vpn = policy.setAlwaysOnVpn(true) && policy.alwaysOnVpnPackage() == context.packageName
         if (!vpn) SiteFilter.markDown()
+        if (vpn && !SiteFilter.running.value) startFilter()
         val dns = policy.setPrivateDnsAutomatic()
         val updateOpen = settings.updateWindowUntil() > System.currentTimeMillis()
         policy.applyRestrictions(
@@ -144,6 +148,21 @@ class Enforcer(
             ),
         )
         policy.setBrowserPolicies(CHROMIUM_POLICY_PACKAGES, true)
+    }
+
+    /**
+     * The system starts the always-on VPN by itself; this only nudges it if it isn't up
+     * (for example right after onboarding). Background-start limits can refuse it, which
+     * is fine: the system's own always-on restart follows.
+     */
+    private fun startFilter() {
+        try {
+            if (VpnService.prepare(context) == null) {
+                context.startService(Intent(context, DnsVpnService::class.java))
+            }
+        } catch (e: Exception) {
+            Log.w(DevicePolicy.TAG, "start site filter: ${e.javaClass.simpleName}: ${e.message}")
+        }
     }
 
     companion object {
