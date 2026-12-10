@@ -4,25 +4,27 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.Text
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import com.cyphera.chillaxe.ui.theme.Chillaxe
+import androidx.compose.runtime.mutableIntStateOf
+import com.cyphera.chillaxe.ui.ChillaxeRoot
 import com.cyphera.chillaxe.ui.theme.ChillaxeTheme
 
 class MainActivity : ComponentActivity() {
+    /** Bumped on every resume so the UI re-checks device-owner state and usage access. */
+    private val resumes = mutableIntStateOf(0)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
             ChillaxeTheme {
-                Box(Modifier.fillMaxSize().background(Chillaxe.colors.background), contentAlignment = Alignment.Center) {
-                    Text("Chillaxe", style = Chillaxe.type.title, color = Chillaxe.colors.text)
-                }
+                ChillaxeRoot(graph, resumes.intValue)
             }
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        resumes.intValue++
+        graph.sweepAsync("launcher resume")
     }
 }

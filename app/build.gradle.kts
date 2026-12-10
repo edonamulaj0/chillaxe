@@ -107,3 +107,10 @@ dependencies {
 
     testImplementation(libs.junit)
 }
+
+// AGP 9 only creates debug unit tests by default; the release gate test needs the release variant too.
+androidComponents {
+    beforeVariants(selector().withBuildType("release")) { variant ->
+        variant.hostTests[com.android.build.api.variant.HostTestBuilder.UNIT_TEST_TYPE]?.enable = true
+    }
+}
