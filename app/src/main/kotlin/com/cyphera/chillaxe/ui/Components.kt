@@ -1,6 +1,9 @@
 package com.cyphera.chillaxe.ui
 
+import android.app.Activity
+import android.view.WindowManager
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -26,18 +29,22 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
+import com.cyphera.chillaxe.policy.Limits
 import com.cyphera.chillaxe.ui.theme.Chillaxe
 import com.cyphera.chillaxe.ui.theme.Space
 
@@ -130,6 +137,7 @@ fun Row48(
     modifier: Modifier = Modifier,
     onLongClick: (() -> Unit)? = null,
     longClickLabel: String? = null,
+    role: Role = Role.Button,
     content: @Composable () -> Unit,
 ) {
     val source = remember { MutableInteractionSource() }
@@ -140,7 +148,7 @@ fun Row48(
             .then(
                 if (onClick != null || onLongClick != null) {
                     Modifier.combinedClickable(
-                        interactionSource = source, indication = null, role = Role.Button,
+                        interactionSource = source, indication = null, role = role,
                         onLongClickLabel = longClickLabel,
                         onLongClick = onLongClick, onClick = onClick ?: {},
                     )
@@ -211,5 +219,34 @@ object NoPaste : InputTransformation {
 
     override fun TextFieldBuffer.transformInput() {
         if (length - originalText.length > MAX_BURST) revertAllChanges()
+    }
+}
+
+/** The daily-limit choices as a row of text buttons. The selected one is in the regular weight. */
+@Composable
+fun MinutePicker(selected: Int?, choices: List<Int> = Limits.CHOICES, onPick: (Int) -> Unit) {
+    FlowRow {
+        for (m in choices) {
+            val isSel = m == selected
+            TextAction(
+                "$m",
+                onClick = { onPick(m) },
+                style = if (isSel) Chillaxe.type.item else Chillaxe.type.item.copy(fontWeight = FontWeight.Light),
+                color = if (isSel) Chillaxe.colors.text else Chillaxe.colors.secondary,
+                description = "$m minutes" + if (isSel) ", selected" else "",
+                modifier = Modifier.padding(end = Space.s3),
+            )
+        }
+    }
+}
+
+/** Keeps the passphrase out of screenshots and the Recents preview while it's on screen. */
+@Composable
+fun SecureWindow() {
+    val view = LocalView.current
+    DisposableEffect(view) {
+        val window = (view.context as? Activity)?.window
+        window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        onDispose { window?.clearFlags(WindowManager.LayoutParams.FLAG_SECURE) }
     }
 }
