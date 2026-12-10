@@ -227,7 +227,7 @@ private fun UsageStep(granted: Boolean, open: () -> Unit, next: () -> Unit) = Pa
 }
 
 @Composable
-private fun ShowPassphrase(words: List<String>, next: () -> Unit) {
+internal fun ShowPassphrase(words: List<String>, next: () -> Unit) {
     SecureWindow()
     Page {
         Gap(Space.s4)
@@ -247,7 +247,7 @@ private fun ShowPassphrase(words: List<String>, next: () -> Unit) {
 }
 
 @Composable
-private fun ConfirmWords(words: List<String>, positions: List<Int>, showAgain: () -> Unit, confirmed: () -> Unit) {
+internal fun ConfirmWords(words: List<String>, positions: List<Int>, showAgain: () -> Unit, confirmed: () -> Unit) {
     val fields = positions.map { rememberTextFieldState() }
     var error by remember { mutableStateOf(false) }
     var saving by remember { mutableStateOf(false) }
@@ -284,7 +284,7 @@ private fun ConfirmWords(words: List<String>, positions: List<Int>, showAgain: (
 }
 
 @Composable
-private fun CustomPassphrase(done: (String) -> Unit) {
+internal fun CustomPassphrase(done: (String) -> Unit) {
     val first = rememberTextFieldState()
     val second = rememberTextFieldState()
     var message by remember { mutableStateOf<String?>(null) }
