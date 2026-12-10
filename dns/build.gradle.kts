@@ -19,3 +19,6 @@ kotlin {
 dependencies {
     testImplementation(libs.junit)
 }
+
+// So the project-wide `./gradlew testDebugUnitTest` also runs this module's tests.
+tasks.register("testDebugUnitTest") { dependsOn("test") }
