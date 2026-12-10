@@ -160,9 +160,10 @@ For each one, check that:
 
 - the summary sentence is correct;
 - Continue stays disabled below 50 characters;
-- pasting a long text into the reason field does nothing (long-press › Paste, and the keyboard's clipboard);
+- the reason field's long-press menu has no Paste, Ctrl+V does nothing, and the keyboard's clipboard can't insert more than 20 characters at once;
 - a wrong passphrase gives "That's not it." and "Try again in 30 seconds", then 60 seconds after the next wrong one, and the wait survives force-stopping the app;
-- releasing the hold early resets it.
+- releasing the hold early resets it;
+- with animations removed (Settings › Accessibility › Remove animations, or developer animation scales at 0), the hold still takes 3 seconds.
 
 Completed changes appear in Rules › Today › Reasons log, with time, change and reason.
 

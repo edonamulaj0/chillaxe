@@ -17,7 +17,12 @@ import com.cyphera.chillaxe.policy.PassphraseHasher
 import com.cyphera.chillaxe.policy.Rules
 import com.cyphera.chillaxe.vpn.DnsVpnService
 import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
+
+enum class ExitState { NONE, RUNNING, DONE }
 
 sealed interface PassphraseResult {
     data object Ok : PassphraseResult
@@ -119,7 +124,16 @@ class Actions(private val g: Graph) {
      * Exit: undo everything, wipe Chillaxe's data and give up device owner.
      * Afterwards the phone is unrestricted and Chillaxe can be uninstalled normally.
      */
-    suspend fun exit() = detached { g.enforcer.exclusive { teardown() } }
+    suspend fun exit() {
+        _exit.value = ExitState.RUNNING
+        detached { g.enforcer.exclusive { teardown() } }
+        _exit.value = ExitState.DONE
+    }
+
+    private val _exit = MutableStateFlow(ExitState.NONE)
+
+    /** Exit's progress, for the UI: teardown flips "onboarded" first, so it can't go by that. */
+    val exitState: StateFlow<ExitState> = _exit.asStateFlow()
 
     private suspend fun teardown() {
         val p = g.policy

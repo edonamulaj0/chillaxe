@@ -1,8 +1,8 @@
 package com.cyphera.chillaxe.ui
 
+import android.os.SystemClock
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -250,8 +250,16 @@ fun HoldToConfirm(label: String, destructive: Boolean = false, durationMs: Int =
                 awaitEachGesture {
                     awaitFirstDown(requireUnconsumed = false)
                     if (done) return@awaitEachGesture
+                    // Timed by the clock, not an animation: animations follow the system's
+                    // animation scale, and "Remove animations" (scale 0) would confirm at once.
                     val job = scope.launch {
-                        progress.animateTo(1f, tween(((1f - progress.value) * durationMs).toInt(), easing = LinearEasing))
+                        val start = SystemClock.uptimeMillis()
+                        while (true) {
+                            val p = ((SystemClock.uptimeMillis() - start).toFloat() / durationMs).coerceAtMost(1f)
+                            progress.snapTo(p)
+                            if (p >= 1f) break
+                            delay(16L)
+                        }
                         done = true
                         haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                         onConfirmed()
