@@ -52,14 +52,16 @@ class Actions(private val g: Graph) {
         if (left > 0) return@detached PassphraseResult.Locked(left)
         val stored = g.settings.passphraseHash()
         val ok = stored != null && hasher.verify(passphrase, stored)
-        g.db.logs().addAttempt(AttemptEntity(timeMs = now, success = ok))
+        // The wait starts once the (deliberately slow) check is done, not before it.
+        val checked = System.currentTimeMillis()
+        g.db.logs().addAttempt(AttemptEntity(timeMs = checked, success = ok))
         if (ok) {
             g.settings.setBackoff(Backoff.onSuccess())
             PassphraseResult.Ok
         } else {
-            val next = Backoff.onFailure(state, now)
+            val next = Backoff.onFailure(state, checked)
             g.settings.setBackoff(next)
-            PassphraseResult.Wrong(Backoff.remainingMs(next, now))
+            PassphraseResult.Wrong(Backoff.remainingMs(next, checked))
         }
     }
 

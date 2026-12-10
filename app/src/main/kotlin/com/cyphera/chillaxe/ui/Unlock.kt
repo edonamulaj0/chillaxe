@@ -88,7 +88,7 @@ fun UnlockFlow(graph: Graph, change: Change, onCancel: () -> Unit, onDone: () ->
                 Secondary("Write it out in at least ${Rules.MIN_REASON_CHARS} characters. It's kept in the Reasons log.")
                 Gap(Space.s2)
                 Field(
-                    reason, label = "Reason", singleLine = false, input = NoPaste,
+                    reason, label = "Reason", singleLine = false, blockPaste = true,
                     keyboard = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                 )
                 val count = reason.text.trim().length

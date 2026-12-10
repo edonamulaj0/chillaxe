@@ -73,7 +73,7 @@ fun TodayScreen(graph: Graph) {
                 val limitMs = item.rule.limitMs
                 val used = (usage?.get(item.info.pkg) ?: (limitMs - (item.remainingMs ?: limitMs))).coerceIn(0L, limitMs)
                 val usedMin = used / 60_000L
-                val text = "${item.info.label}  $usedMin of ${item.rule.limitMinutes} min"
+                val text = "${item.info.label}, $usedMin of ${item.rule.limitMinutes} minutes used"
                 Row(Modifier.padding(top = Space.s1).semantics { contentDescription = text }) {
                     Text(item.info.label, style = Chillaxe.type.body, color = Chillaxe.colors.text, modifier = Modifier.weight(1f))
                     Secondary("$usedMin of ${item.rule.limitMinutes} min")
