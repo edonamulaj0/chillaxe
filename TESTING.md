@@ -261,3 +261,27 @@ TalkBack:
 - Every row and action is announced.
 - Hold-to-confirm completes with double-tap-and-hold, and a plain double-tap does nothing.
 - Settings › Display › Font size at maximum: no text is clipped.
+
+## Results for this release
+
+Run on 10 December 2026: debug build on an Android 11 ATD emulator with software emulation, using stub apps under real package names (see "Without hardware acceleration").
+
+Passed:
+
+- Provisioning with `dpm set-device-owner`. Home goes to Chillaxe straight away.
+- A1 onboarding: usage access detected on return; generated passphrase hidden from screenshots (`FLAG_SECURE`); a wrong confirmation word and a custom passphrase under 24 characters are both refused; apps installed during setup appear in the list.
+- A2/A3 sorting: Instagram is removed, YouTube is paused, Chrome gets 20 minutes, other apps are allowed.
+- A4 limits: a 5-minute app was paused 307 seconds after opening, and Chillaxe came back to the front.
+- A5 tightening: adding `youtube.com` blocked it and its subdomains at once, with no passphrase.
+- A6 unlocking: reason under 50 characters refused; paste keys ignored; wrong passphrases give 30 s, 60 s and then 2 min; a short press doesn't confirm, a 3-second hold does; the change is in the Reasons log with its reason.
+- A7 restrictions: safe boot, factory reset, add user, date and time, VPN and Private DNS settings are locked (debug build, so not USB debugging).
+- A9 Exit: device owner, restrictions, the VPN and every pause are removed, and "Chillaxe is off" is shown.
+- A12 site filter: always-on VPN with lockdown off; social and DoH names answer `0.0.0.0` / `::`; other names resolve.
+- An update over the top (`adb install -r`) re-applies every rule.
+- `./gradlew assembleDebug assembleRelease lint testDebugUnitTest testReleaseUnitTest`: no warnings, lint clean, 76 tests passing.
+
+Not covered here, still to check on a full emulator or the phone:
+
+- A15 how it looks (software rendering left the app's screens blank in screenshots), TalkBack and large fonts.
+- A8 calls, SMS and Play updates; A10 and A11 the real Instagram, browsers and WhatsApp/Viber; A13 midnight reset; A14 reboot.
+- The release build's USB-debugging and unknown-sources locks.
