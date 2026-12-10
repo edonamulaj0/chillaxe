@@ -43,6 +43,26 @@
 
 5. For browser and WhatsApp tests, you need a Google account to install apps from Play. Add it **after** provisioning (step 4), then install Brave, Chrome, WhatsApp and Viber. Alternatively, `adb install` APKs you already have. In a debug build, unknown sources stay allowed.
 
+### Without hardware acceleration
+
+On a machine with no KVM (a CI runner or a cloud container), a full Google image under software emulation is too slow: the system watchdog keeps restarting Android. A headless test image (ATD) works, with limits. This is how the emulator checks for this release were run:
+
+```bash
+sdkmanager "system-images;android-30;aosp_atd;x86_64"
+```
+
+```bash
+avdmanager create avd -n atd30 -k "system-images;android-30;aosp_atd;x86_64" -d pixel_8a
+```
+
+```bash
+ANDROID_I_WANT_MY_TCG=yes emulator -avd atd30 -accel off -no-window -no-audio -no-snapshot -gpu guest -no-boot-anim
+```
+
+- It boots in about five minutes. The first launch of Chillaxe can show "isn't responding": choose Wait.
+- ATD has no Settings app and no apps to sort. Grant usage access with `adb shell appops set com.cyphera.chillaxe GET_USAGE_STATS allow`, and install small stub APKs under real package names (`com.instagram.android`, `com.android.chrome` with a browser intent filter, `com.google.android.youtube` and a plain app) to see classification, pausing and removal.
+- Screenshots of the app may come out blank with software rendering. Drive and read the screens with `adb shell uiautomator dump` instead.
+
 Some checks are useful throughout:
 
 - Which packages are paused:
@@ -61,10 +81,20 @@ Some checks are useful throughout:
   adb shell dumpsys user | grep -A20 "Effective restrictions"
   ```
 
-- The always-on VPN:
+- The always-on VPN. Expect `com.cyphera.chillaxe` and lockdown `0`:
 
   ```bash
-  adb shell dumpsys connectivity | grep -i -A3 "always-on\|lockdown"
+  adb shell settings get secure always_on_vpn_app
+  ```
+
+  ```bash
+  adb shell settings get secure always_on_vpn_lockdown
+  ```
+
+- What the site filter answers. `ping` prints a blocked name as `127.0.0.1` (it shows `0.0.0.0` that way) or `::`:
+
+  ```bash
+  adb shell ping -c1 -W2 instagram.com
   ```
 
 - Sweep timings:

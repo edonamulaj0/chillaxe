@@ -4,6 +4,7 @@ import com.cyphera.chillaxe.device.RestrictionPlan.CONFIG_PRIVATE_DNS
 import com.cyphera.chillaxe.device.RestrictionPlan.CONFIG_VPN
 import com.cyphera.chillaxe.device.RestrictionPlan.DEBUGGING
 import com.cyphera.chillaxe.device.RestrictionPlan.UNKNOWN_SOURCES_GLOBALLY
+import android.os.UserManager
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -43,5 +44,19 @@ class RestrictionPlanTest {
     @Test fun everythingPlannedIsClearedOnExit() {
         val r = plan(lock = true)
         assertEquals(r, r intersect RestrictionPlan.ALL)
+    }
+
+    /** The keys are hand-written strings; they must be exactly the platform's values. */
+    @Suppress("DEPRECATION") // DISALLOW_ADD_MANAGED_PROFILE: deprecated, still enforced on device-owner phones.
+    @Test fun keysMatchUserManagerConstants() {
+        val expected = setOf(
+            UserManager.DISALLOW_SAFE_BOOT, UserManager.DISALLOW_FACTORY_RESET, UserManager.DISALLOW_ADD_USER,
+            UserManager.DISALLOW_ADD_MANAGED_PROFILE, UserManager.DISALLOW_ADD_PRIVATE_PROFILE,
+            UserManager.DISALLOW_CONFIG_DATE_TIME, UserManager.DISALLOW_CONFIG_VPN,
+            UserManager.DISALLOW_CONFIG_PRIVATE_DNS, UserManager.DISALLOW_DEBUGGING_FEATURES,
+            UserManager.DISALLOW_INSTALL_UNKNOWN_SOURCES_GLOBALLY,
+        )
+        assertEquals(expected, RestrictionPlan.ALL)
+        assertEquals(UserManager.DISALLOW_CONFIG_PRIVATE_DNS, CONFIG_PRIVATE_DNS)
     }
 }
